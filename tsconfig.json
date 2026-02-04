@@ -1,0 +1,32 @@
+{
+    "compilerOptions": {
+        "allowJs": true,
+        "esModuleInterop": true,
+        "forceConsistentCasingInFileNames": true,
+        "incremental": true,
+        "isolatedModules": true,
+        "jsx": "react-jsx",
+        "lib": ["dom", "dom.iterable", "esnext"],
+        "module": "esnext",
+        "moduleResolution": "bundler",
+        "noEmit": true,
+        "noUncheckedIndexedAccess": true,
+        "paths": {
+            "@structure/*": ["./libraries/structure/*"],
+            "@project/*": ["./*"]
+        },
+        "plugins": [
+            {
+                "name": "next"
+            }
+        ],
+        "resolveJsonModule": true,
+        "skipLibCheck": true,
+        "strict": true,
+        "types": ["@cloudflare/workers-types/2023-07-01"],
+        "target": "ES2017",
+        "tsBuildInfoFile": ".cache/ts/tsconfig.tsbuildinfo"
+    },
+    "include": ["**/*.ts", "**/*.tsx", "**/*.mts", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],
+    "exclude": ["node_modules", "public", ".next", ".open-next", ".vercel", ".wrangler", ".cache"]
+}

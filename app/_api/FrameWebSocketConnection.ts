@@ -1,0 +1,264 @@
+// Dependencies - Node
+import WebSocket from 'ws';
+import { EventEmitter } from 'events';
+
+// Dependencies - Types
+import { FrameSettings, FrameConnectionState } from '@project/app/_types/Types';
+import { FrameMetadata } from '@project/app/_types/FrameTypes';
+
+// Class - FrameWebSocketConnection
+// This class communicates directly with the Samsung Frame TV over the local network
+/* eslint-disable structure/network-service-rule */
+export class FrameWebSocketConnection extends EventEmitter {
+    frameSettings: FrameSettings;
+    frameConnectionState: FrameConnectionState;
+    webSocket: WebSocket | null = null;
+    reconnectTimeout: NodeJS.Timeout | null = null;
+
+    constructor(frameSettings: FrameSettings) {
+        // Initialize EventEmitter
+        super();
+
+        // Set initial state
+        this.frameSettings = frameSettings;
+
+        // Set the connection state
+        this.frameConnectionState = {
+            status: 'Disconnected',
+            retryAttempt: 0,
+        };
+    }
+
+    // Function to get the WebSocket URL
+    getWebSocketUrl(): string {
+        const endpoint = 'com.samsung.art-app';
+        const name = encodeURIComponent(this.frameSettings.name || 'samsung-frame-tv-art-manager');
+        const baseUrl = `ws://${this.frameSettings.ipAddress}:${this.frameSettings.port}/api/v2/channels/${endpoint}`;
+
+        return `${baseUrl}?name=${name}`;
+    }
+
+    // Function to connect to the Frame
+    async connect(): Promise<void> {
+        // Check if the WebSocket is already open
+        if(this.webSocket?.readyState === WebSocket.OPEN) {
+            return;
+        }
+
+        // Update the connection state
+        this.frameConnectionState = {
+            ...this.frameConnectionState,
+            status: 'Connecting',
+        };
+
+        // Return a Promise that resolves when the connection is established
+        return new Promise((resolve, reject) => {
+            try {
+                console.log('Connecting to Frame at', this.frameSettings.ipAddress);
+
+                // Create a new WebSocket connection
+                this.webSocket = new WebSocket(this.getWebSocketUrl());
+
+                // When the connection is opened
+                this.webSocket.on('open', () => {
+                    // console.log('WebSocket connection opened');
+                    this.handleOpen();
+
+                    // Resolve the Promise
+                    resolve();
+                });
+
+                // When a message is received
+                this.webSocket.on('message', (data: Buffer) => {
+                    try {
+                        const message = JSON.parse(data.toString());
+                        // console.log('Received message:', message);
+
+                        // Emit the message for other handlers
+                        this.emit('message', message);
+                    }
+                    catch(error) {
+                        console.error('Error processing message:', error);
+                    }
+                });
+
+                // When the connection is closed
+                this.webSocket.on('close', () => {
+                    console.log('WebSocket connection closed');
+                    this.handleClose();
+                });
+
+                // When an error occurs
+                this.webSocket.on('error', (error: Error & { code?: string }) => {
+                    // Ignore invalid close code errors from Samsung TV (it sends 1005 which is invalid)
+                    if(error.code === 'WS_ERR_INVALID_CLOSE_CODE') {
+                        console.log('Ignoring invalid close code from Samsung TV');
+                        return;
+                    }
+                    console.error('WebSocket error:', error);
+                    this.handleError(error);
+                    reject(error);
+                });
+            }
+            catch(error) {
+                console.error('Connection error:', error);
+
+                // Update the connection state
+                this.frameConnectionState = {
+                    ...this.frameConnectionState,
+                    status: 'Error',
+                    errorMessage: error instanceof Error ? error.message : 'Unknown error',
+                };
+
+                // Reject the Promise
+                reject(error);
+            }
+        });
+    }
+
+    // Function to disconnect from the Frame
+    async disconnect(): Promise<void> {
+        // If there is a reconnect timeout, clear it
+        if(this.reconnectTimeout) {
+            clearTimeout(this.reconnectTimeout);
+            this.reconnectTimeout = null;
+        }
+
+        // Close the WebSocket connection
+        if(this.webSocket) {
+            this.webSocket.close();
+            this.webSocket = null;
+        }
+
+        // Update the connection state
+        this.frameConnectionState = {
+            ...this.frameConnectionState,
+            status: 'Disconnected',
+        };
+    }
+
+    // Function to check if the WebSocket is connected
+    isConnected(): boolean {
+        return this.webSocket?.readyState === WebSocket.OPEN;
+    }
+
+    // Function to send a command to the Frame
+    async sendCommand(command: unknown): Promise<void> {
+        // If the WebSocket is not connected
+        if(!this.webSocket || this.webSocket.readyState !== WebSocket.OPEN) {
+            // Wait 2 seconds
+            await new Promise((resolve) => setTimeout(resolve, 2000));
+        }
+
+        // If the WebSocket is still not connected
+        if(!this.webSocket || this.webSocket.readyState !== WebSocket.OPEN) {
+            throw new Error('WebSocket is not connected');
+        }
+
+        // Send the command as a JSON string
+        const commandString = JSON.stringify(command);
+        console.log('[FrameWebSocketConnection] Sending command:', commandString);
+        this.webSocket.send(commandString);
+    }
+
+    // Function to handle the WebSocket connection opening
+    handleOpen() {
+        // Update the connection state
+        this.frameConnectionState = {
+            ...this.frameConnectionState,
+            status: 'Connected',
+            lastConnected: new Date(),
+            retryAttempt: 0,
+            errorMessage: undefined,
+        };
+
+        // Clear reconnect timeout
+        if(this.reconnectTimeout) {
+            clearTimeout(this.reconnectTimeout);
+            this.reconnectTimeout = null;
+        }
+
+        // Emit a connected event
+        this.emit('connected', this.frameConnectionState);
+
+        // Fetch the Frame metadata
+        fetch(`http://${this.frameSettings.ipAddress}:8001/api/v2/`)
+            // Parse the response as JSON
+            .then((response) => response.json())
+            // Update the frame metadata
+            .then((frameMetadata: unknown) => {
+                this.frameConnectionState = {
+                    ...this.frameConnectionState,
+                    frameMetadata: frameMetadata as FrameMetadata,
+                };
+
+                // Emit frameMetadata event with updated state
+                this.emit('frameMetadata', this.frameConnectionState);
+            })
+            .catch(function(error) {
+                console.error('Error fetching device info:', error);
+            });
+    }
+
+    // Function to handle the WebSocket connection closing
+    handleClose() {
+        // Update the connection state
+        this.frameConnectionState = {
+            ...this.frameConnectionState,
+            status: 'Disconnected',
+        };
+
+        // Clear the WebSocket connection
+        this.webSocket = null;
+
+        // Emit a disconnected event
+        this.emit('disconnected', this.frameConnectionState);
+
+        // Schedule a reconnect
+        this.scheduleReconnect();
+    }
+
+    // Function to handle WebSocket errors
+    handleError(error: Error & { code?: string }) {
+        // Ignore invalid close code errors from Samsung TV (it sends 1005 which is invalid)
+        if(error.code === 'WS_ERR_INVALID_CLOSE_CODE') {
+            console.log('Ignoring invalid close code from Samsung TV');
+            return;
+        }
+
+        // Update the connection state
+        this.frameConnectionState = {
+            ...this.frameConnectionState,
+            status: 'Error',
+            errorMessage: error.message,
+        };
+
+        // Emit an error event
+        this.emit('error', error);
+
+        // Close the WebSocket connection
+        this.webSocket?.close();
+    }
+
+    // Function to schedule a reconnect
+    scheduleReconnect(): void {
+        // Clear any existing reconnect timeout
+        if(this.reconnectTimeout) {
+            clearTimeout(this.reconnectTimeout);
+        }
+
+        // Calculate the backoff time
+        const backoffInMilliseconds = Math.min(1000 * Math.pow(1.5, this.frameConnectionState.retryAttempt), 30000);
+
+        // Update the retry attempt count
+        this.frameConnectionState.retryAttempt += 1;
+
+        // Schedule a reconnect
+        this.reconnectTimeout = setTimeout(() => {
+            this.connect();
+        }, backoffInMilliseconds);
+    }
+}
+
+// Export - Default
+export default FrameWebSocketConnection;

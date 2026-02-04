@@ -1,0 +1,13 @@
+/* Project Theme Variables
+ *
+ * Add project-specific color scales and primitives here in the @theme block.
+ * These will auto-generate Tailwind utilities (bg-*, text-*, border-*, etc.)
+ *
+ * Example: --color-blue-500 → bg-blue-500, text-blue-500, border-blue-500
+ */
+@theme {
+    /* Frame TV Brand Color - Samsung Black/White */
+    --color-brand: light-dark(var(--color-neutral-900), var(--color-neutral-100));
+    --color-brand-hover: light-dark(var(--color-neutral-800), var(--color-neutral-200));
+    --color-brand-active: light-dark(var(--color-neutral-950), var(--color-neutral-50));
+}

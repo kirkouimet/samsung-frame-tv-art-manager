@@ -1,0 +1,11 @@
+/* Project Utilities
+ *
+ * Add project-specific utility classes here.
+ *
+ * Design System Scale (--0-10 + reverse ---1/---2/---3):
+ * - Use --0-10 for numeric progression (0=base, 10=maximum)
+ * - Use ---1, ---2, ---3 for reverse direction (lighter/darker than base)
+ * - Keep semantic names (positive, negative, warning, etc.) for states
+ *
+ * See examples in Structure utilities.css
+ */
