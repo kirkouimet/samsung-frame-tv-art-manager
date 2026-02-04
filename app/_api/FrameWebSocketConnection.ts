@@ -14,6 +14,7 @@ export class FrameWebSocketConnection extends EventEmitter {
     frameConnectionState: FrameConnectionState;
     webSocket: WebSocket | null = null;
     reconnectTimeout: NodeJS.Timeout | null = null;
+    networkCheckTimeout: NodeJS.Timeout | null = null;
 
     constructor(frameSettings: FrameSettings) {
         // Initialize EventEmitter
@@ -38,6 +39,24 @@ export class FrameWebSocketConnection extends EventEmitter {
         return `${baseUrl}?name=${name}`;
     }
 
+    // Function to check if the TV is reachable on the network
+    async isOnHomeNetwork(): Promise<boolean> {
+        try {
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 2000); // 2 second timeout
+
+            const response = await fetch(`http://${this.frameSettings.ipAddress}:8001/api/v2/`, {
+                signal: controller.signal,
+            });
+
+            clearTimeout(timeoutId);
+            return response.ok;
+        }
+        catch {
+            return false;
+        }
+    }
+
     // Function to connect to the Frame
     async connect(): Promise<void> {
         // Check if the WebSocket is already open
@@ -45,10 +64,26 @@ export class FrameWebSocketConnection extends EventEmitter {
             return;
         }
 
+        // Check if we're on the home network before attempting connection
+        const onHomeNetwork = await this.isOnHomeNetwork();
+        if(!onHomeNetwork) {
+            console.log('Frame TV not reachable - not on home network');
+            this.frameConnectionState = {
+                ...this.frameConnectionState,
+                status: 'Disconnected',
+                errorMessage: 'TV not reachable - not on home network',
+            };
+            this.emit('notOnHomeNetwork', this.frameConnectionState);
+            // Schedule a slower retry (5 minutes) when not on home network
+            this.scheduleNetworkCheck();
+            return;
+        }
+
         // Update the connection state
         this.frameConnectionState = {
             ...this.frameConnectionState,
             status: 'Connecting',
+            errorMessage: undefined,
         };
 
         // Return a Promise that resolves when the connection is established
@@ -124,6 +159,12 @@ export class FrameWebSocketConnection extends EventEmitter {
             this.reconnectTimeout = null;
         }
 
+        // If there is a network check timeout, clear it
+        if(this.networkCheckTimeout) {
+            clearTimeout(this.networkCheckTimeout);
+            this.networkCheckTimeout = null;
+        }
+
         // Close the WebSocket connection
         if(this.webSocket) {
             this.webSocket.close();
@@ -195,7 +236,7 @@ export class FrameWebSocketConnection extends EventEmitter {
                 // Emit frameMetadata event with updated state
                 this.emit('frameMetadata', this.frameConnectionState);
             })
-            .catch(function(error) {
+            .catch(function (error) {
                 console.error('Error fetching device info:', error);
             });
     }
@@ -257,6 +298,23 @@ export class FrameWebSocketConnection extends EventEmitter {
         this.reconnectTimeout = setTimeout(() => {
             this.connect();
         }, backoffInMilliseconds);
+    }
+
+    // Function to schedule a network check (when not on home network)
+    scheduleNetworkCheck(): void {
+        // Clear any existing network check timeout
+        if(this.networkCheckTimeout) {
+            clearTimeout(this.networkCheckTimeout);
+        }
+
+        // Check again in 5 minutes
+        const checkIntervalInMilliseconds = 5 * 60 * 1000;
+
+        console.log('Scheduling network check in 5 minutes');
+
+        this.networkCheckTimeout = setTimeout(() => {
+            this.connect();
+        }, checkIntervalInMilliseconds);
     }
 }
 

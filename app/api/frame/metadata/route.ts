@@ -1,4 +1,3 @@
-
 // Dependencies - API
 import { getFrameApiSingleton } from '@project/app/_api/FrameApi';
 

@@ -479,7 +479,7 @@ export class FrameApi {
                 });
 
                 // When an error occurs
-                socket.on('error', function(error) {
+                socket.on('error', function (error) {
                     console.error('[Thumbnail] Socket error:', error);
                     reject(error);
                 });
@@ -556,7 +556,7 @@ export class FrameApi {
 
     // Function to read exact bytes from a socket
     readExactBytes(socket: net.Socket, numberOfBytes: number): Promise<Buffer> {
-        return new Promise(function(resolve, reject) {
+        return new Promise(function (resolve, reject) {
             // Create an array to store chunks
             const chunks: Buffer[] = [];
 
@@ -564,7 +564,7 @@ export class FrameApi {
             let receivedLength = 0;
 
             // Handle data events
-            const handleData = function(chunk: Buffer) {
+            const handleData = function (chunk: Buffer) {
                 // Add the chunk to the array
                 chunks.push(chunk);
                 receivedLength += chunk.length;
@@ -596,7 +596,7 @@ export class FrameApi {
             socket.on('error', reject);
 
             // Handle end event
-            socket.on('end', function() {
+            socket.on('end', function () {
                 if(receivedLength < numberOfBytes) {
                     reject(new Error(`Connection closed before receiving ${numberOfBytes} bytes`));
                 }
@@ -712,7 +712,7 @@ export class FrameApi {
                         socket.write(Buffer.from(fileData));
                         console.log('[Upload] File data sent, waiting for confirmation...');
 
-                        socket.on('drain', function() {
+                        socket.on('drain', function () {
                             console.log('[Upload] Socket drained');
                             socket.end();
                         });
@@ -766,24 +766,24 @@ export class FrameApi {
                 });
 
                 // Handle socket errors
-                socket.on('error', function(error) {
+                socket.on('error', function (error) {
                     console.error('[Upload] Socket error:', error);
                     reject(new Error(`Socket upload failed: ${error.message}`));
                 });
 
                 // Handle socket closure
-                socket.on('close', function() {
+                socket.on('close', function () {
                     console.log('[Upload] Socket closed');
                 });
 
                 // Handle socket timeout
-                socket.on('timeout', function() {
+                socket.on('timeout', function () {
                     console.log('[Upload] Socket timeout');
                     socket.end();
                 });
 
                 // Handle socket end
-                socket.on('end', function() {
+                socket.on('end', function () {
                     console.log('[Upload] Socket ended by remote host');
                 });
             }

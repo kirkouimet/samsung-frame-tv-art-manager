@@ -124,4 +124,3 @@ export class ClientApi {
 
 // Export singleton getter
 export const getClientApi = () => ClientApi.getInstance();
-

@@ -68,8 +68,7 @@ export class ArtworkCache {
             this.data = JSON.parse(data);
             this.loaded = true;
             console.log(`[Cache] Loaded ${this.data.artworks.length} artworks`);
-        }
-        catch {
+        } catch {
             console.log('[Cache] No existing cache found or error reading cache, initializing empty cache');
             this.data = { lastRefreshed: new Date().toISOString(), artworks: [] };
             await this.save();

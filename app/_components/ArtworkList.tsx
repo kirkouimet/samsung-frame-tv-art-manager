@@ -25,7 +25,7 @@ import { dateTimeFull } from '@structure/source/utilities/time/Time';
 import { mergeClassNames } from '@structure/source/utilities/style/ClassName';
 
 // New Display Button Component
-const DisplayButton = React.memo(function({ contentId }: { contentId: string }) {
+const DisplayButton = React.memo(function ({ contentId }: { contentId: string }) {
     const queryClient = useQueryClient();
 
     const displayArtworkMutation = useMutation({
@@ -67,31 +67,26 @@ const DisplayButton = React.memo(function({ contentId }: { contentId: string }) 
 DisplayButton.displayName = 'DisplayButton';
 
 // Delete Button Component
-const DeleteButton = React.memo(function({ artwork }: { artwork: CachedArtwork }) {
+const DeleteButton = React.memo(function ({ artwork }: { artwork: CachedArtwork }) {
     const queryClient = useQueryClient();
 
     const deleteArtworkMutation = useMutation({
         mutationFn: () => getClientApi().deleteArtwork(artwork.id),
-        onSuccess: function() {
+        onSuccess: function () {
             // Invalidate queries to refresh the UI
             queryClient.invalidateQueries({ queryKey: ['cachedFrameArtwork'] });
             queryClient.invalidateQueries({ queryKey: ['currentArtwork'] });
         },
     });
 
-    const handleDelete = function() {
+    const handleDelete = function () {
         if(window.confirm('Are you sure you want to delete this artwork? This cannot be undone.')) {
             deleteArtworkMutation.mutate();
         }
     };
 
     return (
-        <Button
-            variant="A"
-            icon={TrashSimpleIcon}
-            onClick={handleDelete}
-            disabled={deleteArtworkMutation.isPending}
-        />
+        <Button variant="A" icon={TrashSimpleIcon} onClick={handleDelete} disabled={deleteArtworkMutation.isPending} />
     );
 });
 DeleteButton.displayName = 'DeleteButton';
@@ -104,7 +99,7 @@ const ArtworkThumbnail = React.memo(({ artwork }: { artwork: CachedArtwork }) =>
             alt={`${artwork.contentId} thumbnail`}
             fill
             className="object-cover opacity-0 transition-opacity duration-300"
-            onLoad={function(event) {
+            onLoad={function (event) {
                 const img = event.target as HTMLImageElement;
                 img.classList.remove('opacity-0');
                 img.classList.add('opacity-100');
@@ -114,7 +109,7 @@ const ArtworkThumbnail = React.memo(({ artwork }: { artwork: CachedArtwork }) =>
                     overlay?.classList.add('hidden');
                 }
             }}
-            onError={function(event) {
+            onError={function (event) {
                 console.error('Image load error for artwork:', artwork.id);
                 const img = event.target as HTMLImageElement;
                 img.style.display = 'none';
@@ -127,7 +122,10 @@ const ArtworkThumbnail = React.memo(({ artwork }: { artwork: CachedArtwork }) =>
             loading="lazy"
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
         />
-        <div data-loading-overlay className="absolute inset-0 flex animate-pulse items-center justify-center bg-gray-100">
+        <div
+            data-loading-overlay
+            className="absolute inset-0 flex animate-pulse items-center justify-center bg-gray-100"
+        >
             <div className="text-sm text-gray-500">Loading...</div>
         </div>
     </div>
@@ -139,8 +137,8 @@ const ArtworkCard = React.memo(
     ({ artwork, isCurrentlyDisplayed }: { artwork: CachedArtwork; isCurrentlyDisplayed: boolean }) => (
         <div
             className={mergeClassNames(
-                'space-y-2 rounded-lg border border--0 p-4',
-                isCurrentlyDisplayed && 'ring-blue-500 bg-blue-50 ring-2',
+                'border--0 space-y-2 rounded-lg border p-4',
+                isCurrentlyDisplayed && 'ring-2 ring-blue-500',
             )}
         >
             {isCurrentlyDisplayed && <div className="mb-2 text-sm font-medium text-blue-500">Currently Displayed</div>}
@@ -232,10 +230,13 @@ export function ArtworkList() {
     });
 
     // Sort artwork by content ID and memoize the result
-    const sortedArtwork = React.useMemo(function() {
-        if(!frameArtworkQueryState.data) return [];
-        return [...frameArtworkQueryState.data].sort((a, b) => a.contentId.localeCompare(b.contentId));
-    }, [frameArtworkQueryState.data]);
+    const sortedArtwork = React.useMemo(
+        function () {
+            if(!frameArtworkQueryState.data) return [];
+            return [...frameArtworkQueryState.data].sort((a, b) => a.contentId.localeCompare(b.contentId));
+        },
+        [frameArtworkQueryState.data],
+    );
 
     // Get current artwork ID
     const currentlyDisplayedArtworkContentId = currentlyDisplayedArtworkContentIdQuery.data;

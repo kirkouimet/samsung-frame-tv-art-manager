@@ -15,9 +15,7 @@ export function MainLayout(properties: MainLayoutProperties) {
     return (
         <>
             {/* Navigation */}
-            <div className="sticky top-0 z-40 border-b border--0 backdrop-blur-3xl transition-colors">
-                Nav
-            </div>
+            <div className="border--0 sticky top-0 z-40 border-b backdrop-blur-3xl transition-colors">Nav</div>
 
             {/* Content */}
             {/* Show the line loading animation when the page is loading */}
@@ -36,4 +34,3 @@ export function MainLayout(properties: MainLayoutProperties) {
         </>
     );
 }
-

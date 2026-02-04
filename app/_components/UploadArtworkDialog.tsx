@@ -147,7 +147,7 @@ export function UploadArtworkDialog() {
             body={
                 <div className="grid gap-6">
                     <div className="flex flex-col gap-2">
-                        <p className="text-sm content--4">
+                        <p className="content--4 text-sm">
                             Select or drag and drop an image to upload to your Frame TV.
                         </p>
                     </div>
@@ -155,15 +155,11 @@ export function UploadArtworkDialog() {
                     {/* Upload Zone */}
                     <div
                         ref={dropZoneReference}
-                        className={`
-                            relative flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg
-                            border-2 border-dashed transition-colors
-                            ${
-                                isDragging
-                                    ? 'border-blue-500 bg-blue-50'
-                                    : 'hover:border-blue-500 border-gray-300 hover:bg-gray-50'
-                            }
-                        `}
+                        className={`relative flex min-h-[200px] cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed transition-colors ${
+                            isDragging
+                                ? 'border-blue-500 bg-blue-50'
+                                : 'border-gray-300 hover:border-blue-500 hover:bg-gray-50'
+                        } `}
                         onClick={() => fileInputReference.current?.click()}
                         onDragEnter={handleDragEnter}
                         onDragLeave={handleDragLeave}
@@ -206,7 +202,9 @@ export function UploadArtworkDialog() {
             }
             footer={
                 <div className="flex justify-end gap-2">
-                    <Button variant="A" onClick={() => setOpen(false)}>Cancel</Button>
+                    <Button variant="A" onClick={() => setOpen(false)}>
+                        Cancel
+                    </Button>
                     <Button
                         variant="A"
                         className="bg-blue-500 text-white hover:bg-blue-600"
@@ -220,4 +218,3 @@ export function UploadArtworkDialog() {
         />
     );
 }
-
