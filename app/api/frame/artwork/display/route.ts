@@ -21,7 +21,6 @@ export async function POST(request: NextRequest) {
 
         // Display the artwork
         await frameApi.displayArtwork(contentId, show);
-        console.log('Successfully displayed artwork:', contentId);
 
         // Return success response
         return NextResponse.json({ success: true });

@@ -93,11 +93,8 @@ export class ArtworkCache {
             // Rename temporary file to actual cache file (atomic operation)
             await fs.rename(tempFile, this.cacheFile);
 
-            console.log(`[Cache] Saved ${this.data.artworks.length} artworks to ${this.cacheFile}`);
-
-            // Debug: Check if file exists after saving
-            const stats = await fs.stat(this.cacheFile);
-            console.log(`[Cache] File size: ${stats.size} bytes`);
+            // Verify file was saved
+            await fs.stat(this.cacheFile);
         }
         catch(error) {
             console.error('[Cache] Error saving cache file:', error);
@@ -154,9 +151,7 @@ export class ArtworkCache {
         try {
             await fs.mkdir(this.cacheDir, { recursive: true });
             const thumbnailPath = path.join(this.cacheDir, `${artworkId}.jpg`);
-            console.log('[Cache] Saving thumbnail to:', thumbnailPath);
             await fs.writeFile(thumbnailPath, data);
-            console.log('[Cache] Thumbnail saved successfully');
         }
         catch(error) {
             console.error('[Cache] Error saving thumbnail:', error);
@@ -167,13 +162,10 @@ export class ArtworkCache {
     async getThumbnail(artworkId: string): Promise<Buffer | null> {
         try {
             const thumbnailPath = path.join(this.cacheDir, `${artworkId}.jpg`);
-            // console.log('[Cache] Reading thumbnail from:', thumbnailPath);
             const data = await fs.readFile(thumbnailPath);
-            // console.log('[Cache] Thumbnail read successfully, size:', data.length);
             return data;
         }
-        catch(error) {
-            console.error('[Cache] Error reading thumbnail:', error);
+        catch {
             return null;
         }
     }
@@ -196,12 +188,10 @@ export class ArtworkCache {
             await fs.unlink(this.getThumbnailPath(id));
         } catch {
             // Ignore errors deleting thumbnail
-            console.log('[Cache] No thumbnail found to delete for:', id);
         }
 
         // Save updated cache
         await this.save();
-        console.log('[Cache] Deleted artwork:', id);
     }
 
     // Update this method to match the API route structure

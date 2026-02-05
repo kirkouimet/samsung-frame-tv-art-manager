@@ -13,7 +13,6 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
     try {
         const artwork = await frameApi.artworkCache.getArtwork(id);
         if(!artwork) {
-            console.log('[Thumbnail] Artwork not found for ID:', id);
             return new Response('Artwork not found', { status: 404 });
         }
 
@@ -21,11 +20,7 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
 
         // If thumbnail doesn't exist in cache, fetch it
         if(!thumbnail) {
-            console.log('[Thumbnail] Not in cache, fetching from Frame TV...');
             thumbnail = await frameApi.getArtworkThumbnail(artwork.contentId);
-
-            // Save to cache
-            console.log('[Thumbnail] Saving to cache...');
             await frameApi.artworkCache.saveThumbnail(artwork.id, thumbnail);
         }
 

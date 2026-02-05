@@ -81,7 +81,6 @@ export class FrameApi {
     currentlyDisplayedArtworkContentId: string | null = null;
 
     constructor(frameSettings: FrameSettings) {
-        console.log('FrameApi created with settings:', frameSettings);
 
         // Initialize ArtworkCache
         this.artworkCache = new ArtworkCache();
@@ -106,18 +105,15 @@ export class FrameApi {
     // Function to setup message handling
     setupMessageHandling() {
         this.frameWebSocketConnection.on('message', (message: FrameWebSocketMessage) => {
-            console.log('Raw message:', message);
-
             // If the message is a service message
             if(message.event === 'd2d_service_message') {
                 try {
                     // Parse the service data
                     const serviceData = JSON.parse(message.data as string);
-                    console.log('Service data:', serviceData);
 
                     // Listen for image_selected events
                     if(serviceData.event === 'image_selected') {
-                        // console.log('Updating currently displayed artwork to:', serviceData.content_id);
+                        console.log('[FrameTV] Art changed:', serviceData.content_id);
 
                         // Update in-memory state
                         this.currentlyDisplayedArtworkContentId = serviceData.content_id;
@@ -237,7 +233,7 @@ export class FrameApi {
 
             // Parse the metadata
             const frameMetadata = (await frameMetadataRequestResponse.json()) as FrameMetadata;
-            console.log('data', frameMetadata);
+            // frameMetadata checked
 
             // Parse the isSupport string to get detailed features
             const supportFeatures = JSON.parse(frameMetadata.isSupport) as FrameSupportedFeatures;
@@ -255,7 +251,9 @@ export class FrameApi {
             request: 'get_artmode_status',
         })) as { value: string };
 
-        return response.value === 'on';
+        const isArtMode = response.value === 'on';
+        console.log('[FrameTV] Mode check:', isArtMode ? 'Art Mode' : 'TV Mode');
+        return isArtMode;
     }
 
     // Function to set art mode status
@@ -295,7 +293,7 @@ export class FrameApi {
 
     // Function to get the available artwork
     async getAvailableArtwork(categoryId?: string): Promise<ArtModeArtwork[]> {
-        console.log('Requesting artwork list with category:', categoryId);
+        // Requesting artwork list
 
         const response = (await this.sendArtModeRequest({
             request: 'get_content_list',
@@ -412,7 +410,7 @@ export class FrameApi {
             key: parsedConnectionInformation.key,
             secured: parsedConnectionInformation.secured,
         };
-        console.log('Connection information:', connectionInformation);
+        // Connection established for thumbnail fetch
 
         // Create a dictionary to store thumbnail data
         const artworkThumbnails: Record<string, Buffer> = {};
@@ -453,14 +451,10 @@ export class FrameApi {
                             const headerLength = headerLengthBuffer.readUInt32BE(0);
                             const headerBuffer = await this.readExactBytes(socket, headerLength);
                             const header = JSON.parse(headerBuffer.toString());
-                            console.log('Thumbnail Header:', header);
-
                             const artworkThumbnailDataLength = parseInt(header.fileLength);
                             currentArtworkThumbnail = parseInt(header.num);
                             totalArtworkThumbnails = parseInt(header.total);
                             const fileName = `${header.fileID}.${header.fileType}`;
-
-                            console.log('Thumbnail Reading data, length:', artworkThumbnailDataLength);
                             const artworkThumbnailData = await this.readExactBytes(socket, artworkThumbnailDataLength);
                             artworkThumbnails[fileName] = artworkThumbnailData;
                         }
@@ -616,15 +610,14 @@ export class FrameApi {
 
     // Function to upload artwork
     async uploadArtwork(fileData: ArrayBuffer, options: UploadOptions = {}): Promise<string> {
-        console.log('[Upload] Starting upload process with options:', options);
-        console.log('[Upload] File size:', fileData.byteLength, 'bytes');
+        const fileSizeKB = Math.round(fileData.byteLength / 1024);
+        console.log(`[Upload] Starting (${fileSizeKB}KB)`);
 
         // Set default options
         const { fileType = 'jpg', date = new Date().toISOString().replace('T', ' ').split('.')[0] } = options;
 
         // Generate single UUID for both request_id and id
         const uuid = crypto.randomUUID();
-        console.log('[Upload] Using UUID for both request_id and id:', uuid);
 
         const response = (await this.sendArtModeRequest(
             {
@@ -653,9 +646,6 @@ export class FrameApi {
         // Parse the connection details
         const connectionInfo = JSON.parse(response.conn_info);
         const contentInfo = JSON.parse(connectionInfo.contentInfo);
-        console.log('[Upload] Parsed connection info:', connectionInfo);
-        console.log('[Upload] Parsed content info:', contentInfo);
-        console.log('[Upload] Using SSL:', Boolean(connectionInfo.secured));
 
         // Create socket based on secured flag
         const useSSL = Boolean(connectionInfo.secured);
@@ -664,10 +654,8 @@ export class FrameApi {
         // Return a promise that resolves with the content ID
         return new Promise((resolve, reject) => {
             try {
-                console.log('[Upload] Creating socket connection...');
                 // Create appropriate socket type
                 if(useSSL) {
-                    console.log('[Upload] Using TLS socket');
                     socket = tls.connect({
                         host: connectionInfo.ip,
                         port: parseInt(connectionInfo.port),
@@ -676,14 +664,12 @@ export class FrameApi {
                     });
                 }
                 else {
-                    console.log('[Upload] Using regular socket');
                     socket = new net.Socket();
                     socket.connect(parseInt(connectionInfo.port), connectionInfo.ip);
                 }
 
                 // Handle connection
                 socket.on('connect', () => {
-                    console.log('[Upload] Socket connected successfully');
                     try {
                         // Prepare header matching Python implementation
                         const header = JSON.stringify({
@@ -695,25 +681,19 @@ export class FrameApi {
                             secKey: connectionInfo.key,
                             version: '0.0.1',
                         });
-                        console.log('[Upload] Prepared header:', header);
 
                         // Send header length (4 bytes)
                         const headerLengthBuffer = Buffer.alloc(4);
                         headerLengthBuffer.writeUInt32BE(header.length);
                         socket.write(headerLengthBuffer.toString());
-                        console.log('[Upload] Sent header length:', header.length);
 
                         // Send header
                         socket.write(header);
-                        console.log('[Upload] Sent header');
 
                         // Send file data
-                        console.log('[Upload] Starting file data transfer...');
                         socket.write(Buffer.from(fileData));
-                        console.log('[Upload] File data sent, waiting for confirmation...');
 
                         socket.on('drain', function () {
-                            console.log('[Upload] Socket drained');
                             socket.end();
                         });
 
@@ -737,12 +717,10 @@ export class FrameApi {
                             if(message.event === 'd2d_service_message') {
                                 try {
                                     const data = JSON.parse(message.data as string);
-                                    console.log('[Upload] Received service message:', data);
 
                                     if(data.event === 'send_image' || data.event === 'image_added') {
-                                        console.log('[Upload] Got confirmation message:', data);
+                                        console.log('[Upload] Complete:', data.content_id);
                                         this.frameWebSocketConnection.removeListener('message', handleServiceMessage);
-                                        // clearTimeout(confirmationTimeout);
                                         socket.end();
                                         resolve(data.content_id);
                                     }
@@ -771,20 +749,9 @@ export class FrameApi {
                     reject(new Error(`Socket upload failed: ${error.message}`));
                 });
 
-                // Handle socket closure
-                socket.on('close', function () {
-                    console.log('[Upload] Socket closed');
-                });
-
                 // Handle socket timeout
                 socket.on('timeout', function () {
-                    console.log('[Upload] Socket timeout');
                     socket.end();
-                });
-
-                // Handle socket end
-                socket.on('end', function () {
-                    console.log('[Upload] Socket ended by remote host');
                 });
             }
             catch(error) {
@@ -864,7 +831,6 @@ export class FrameApi {
                 thumbnailData = Object.values(thumbs)[0] as Buffer;
             }
 
-            console.log('[Thumbnail] Retrieved thumbnail data length:', thumbnailData.length);
             return thumbnailData;
         }
         catch(error) {

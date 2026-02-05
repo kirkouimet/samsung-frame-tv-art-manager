@@ -30,26 +30,12 @@ const DisplayButton = React.memo(function ({ contentId }: { contentId: string })
 
     const displayArtworkMutation = useMutation({
         mutationFn: async function (contentId: string) {
-            try {
-                console.log('Attempting to display artwork:', contentId);
-                await getClientApi().displayArtwork(contentId);
-                console.log('Successfully displayed artwork:', contentId);
+            await getClientApi().displayArtwork(contentId);
 
-                // Update the query cache
-                queryClient.setQueryData(['currentlyDisplayedArtworkContentId'], contentId);
+            // Update the query cache
+            queryClient.setQueryData(['currentlyDisplayedArtworkContentId'], contentId);
 
-                return contentId;
-            }
-            catch(error) {
-                console.error('Error displaying artwork:', error);
-                throw error;
-            }
-        },
-        onSuccess: function (contentId: string) {
-            console.log('Mutation completed successfully for:', contentId);
-        },
-        onError: function (error: Error) {
-            console.error('Mutation failed:', error);
+            return contentId;
         },
     });
 
@@ -110,7 +96,6 @@ const ArtworkThumbnail = React.memo(({ artwork }: { artwork: CachedArtwork }) =>
                 }
             }}
             onError={function (event) {
-                console.error('Image load error for artwork:', artwork.id);
                 const img = event.target as HTMLImageElement;
                 img.style.display = 'none';
                 const parent = img.parentElement;

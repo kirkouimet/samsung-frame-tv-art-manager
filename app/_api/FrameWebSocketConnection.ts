@@ -198,7 +198,6 @@ export class FrameWebSocketConnection extends EventEmitter {
 
         // Send the command as a JSON string
         const commandString = JSON.stringify(command);
-        console.log('[FrameWebSocketConnection] Sending command:', commandString);
         this.webSocket.send(commandString);
     }
 

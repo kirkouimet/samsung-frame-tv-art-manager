@@ -22,7 +22,6 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ co
         // Try to get from cache first
         const cachedData = await thumbnailCache.get(artwork);
         if(cachedData) {
-            console.log(`[Cache] Hit for artwork ${contentId}`);
             return new Response(new Uint8Array(cachedData), {
                 headers: {
                     'Content-Type': 'image/jpeg',
@@ -31,8 +30,6 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ co
                 },
             });
         }
-
-        console.log(`[Cache] Miss for artwork ${contentId}`);
         const thumbnailData = await frameApi.getArtworkThumbnail(contentId);
 
         // Store in cache

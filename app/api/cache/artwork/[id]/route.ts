@@ -25,7 +25,6 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ id
 export async function DELETE(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
     const { id } = await context.params;
     const frameApi = getFrameApiSingleton();
-    console.log('DELETE request received for artwork:', id); // Add logging
 
     try {
         const artwork = await frameApi.artworkCache.getArtwork(id);

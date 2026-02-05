@@ -17,12 +17,7 @@ export async function GET() {
 
         // If the cache is empty or stale, fetch from Frame TV
         if(artworks.length === 0 || isStale) {
-            console.log('[API] Cache empty or stale, fetching from Frame TV...');
-
             const freshArtworks = await frameApi.getAvailableArtwork();
-
-            // Debug log
-            console.log('[API] Got fresh artworks:', freshArtworks.length);
 
             // First update the artwork cache to ensure IDs are generated
             await frameApi.artworkCache.updateArtworks(freshArtworks);
