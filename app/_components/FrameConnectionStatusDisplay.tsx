@@ -31,7 +31,7 @@ export function FrameConnectionStatusDisplay() {
         <Popover
             content={
                 <div className="max-h-[80vh] w-[600px] space-y-4 overflow-y-auto p-4">
-                    <h3 className="border--0 border-b pb-2 text-lg font-semibold">Frame Device Details</h3>
+                    <h3 className="border-b border--0 pb-2 text-lg font-semibold">Frame Device Details</h3>
 
                     {/* Device Information Section */}
                     {frameMetadataQuery.data && (

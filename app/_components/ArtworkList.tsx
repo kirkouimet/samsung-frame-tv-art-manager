@@ -122,7 +122,7 @@ const ArtworkCard = React.memo(
     ({ artwork, isCurrentlyDisplayed }: { artwork: CachedArtwork; isCurrentlyDisplayed: boolean }) => (
         <div
             className={mergeClassNames(
-                'border--0 space-y-2 rounded-lg border p-4',
+                'space-y-2 rounded-lg border border--0 p-4',
                 isCurrentlyDisplayed && 'ring-2 ring-blue-500',
             )}
         >

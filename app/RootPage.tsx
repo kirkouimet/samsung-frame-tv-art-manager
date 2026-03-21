@@ -38,7 +38,7 @@ export function RootPage() {
             {frameMetadataQuery.data && (
                 <>
                     {/* Navigation */}
-                    <div className="border--0 sticky top-0 z-10 border-b py-3 backdrop-blur-3xl">
+                    <div className="sticky top-0 z-10 border-b border--0 py-3 backdrop-blur-3xl">
                         <div className="flex items-center justify-between">
                             <div className="ms-4 me-4 font-semibold">Samsung Frame TV Art Manager by Kirk Ouimet</div>
                             <div className="me-3 flex justify-end space-x-2">
@@ -55,8 +55,8 @@ export function RootPage() {
 
                     {/* Footer */}
                     <div className="mb-20">
-                        <div className="border--0 my-20 border-t" />
-                        <div className="content--4 text-center text-sm">
+                        <div className="my-20 border-t border--0" />
+                        <div className="text-center text-sm content--4">
                             &copy; 2024 Kirk Ouimet. All rights reserved.
                         </div>
                     </div>

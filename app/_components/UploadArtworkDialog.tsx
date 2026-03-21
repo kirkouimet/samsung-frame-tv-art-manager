@@ -147,7 +147,7 @@ export function UploadArtworkDialog() {
             body={
                 <div className="grid gap-6">
                     <div className="flex flex-col gap-2">
-                        <p className="content--4 text-sm">
+                        <p className="text-sm content--4">
                             Select or drag and drop an image to upload to your Frame TV.
                         </p>
                     </div>
