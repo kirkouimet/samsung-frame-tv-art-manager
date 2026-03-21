@@ -1,19 +1,17 @@
-'use client'; // This component uses client-only features
+'use client'; // Uses client-only features
 
-// Dependencies - React and Next.js
+// Dependencies - Frameworks
 import React from 'react';
 
-// Dependencies - Main Components
-import { Popover } from '@structure/source/components/popovers/Popover';
-import { Button } from '@structure/source/components/buttons/Button';
-
-// Dependencies - Types
-import { FrameMetadata } from '@project/app/_types/FrameTypes';
-
-// Dependencies - API
-import { getClientApi } from '@project/app/_api/ClientApi';
+// Dependencies - Hooks
 // eslint-disable-next-line structure/network-service-rule
 import { useQuery } from '@tanstack/react-query';
+
+// Dependencies - Components
+import { getClientApi } from '@project/app/_api/ClientApi';
+import { FrameMetadata } from '@project/app/_types/FrameTypes';
+import { Button } from '@structure/source/components/buttons/Button';
+import { Popover } from '@structure/source/components/popovers/Popover';
 
 // Dependencies - Utilities
 import { mergeClassNames } from '@structure/source/utilities/style/ClassName';
@@ -108,7 +106,7 @@ export function FrameConnectionStatusDisplay() {
                     <div className="flex items-center gap-2">
                         <div
                             className={mergeClassNames(
-                                'h-2 w-2 rounded-full',
+                                'size-2 rounded-full',
                                 frameMetadataQuery.data ? 'bg-green-500' : 'bg-yellow-500',
                             )}
                         />

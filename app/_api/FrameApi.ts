@@ -2,8 +2,9 @@
 import net from 'net';
 import tls from 'tls';
 
-// Dependencies - Types
-import { FrameSettings } from '@project/app/_types/Types';
+// Dependencies - Components
+import { ArtworkCache } from '@project/app/_api/ArtworkCache';
+import { FrameWebSocketConnection } from '@project/app/_api/FrameWebSocketConnection';
 import {
     FrameAuthorizationStatus,
     ArtModeArtwork,
@@ -16,12 +17,7 @@ import {
     UploadOptions,
     ArtModeCurrentArtwork,
 } from '@project/app/_types/FrameTypes';
-
-// Dependencies - API
-import { FrameWebSocketConnection } from '@project/app/_api/FrameWebSocketConnection';
-
-// Dependencies - Cache
-import { ArtworkCache } from '@project/app/_api/ArtworkCache';
+import { FrameSettings } from '@project/app/_types/Types';
 
 // Singleton - FrameApi
 // Use a global variable to store the instance
@@ -81,7 +77,6 @@ export class FrameApi {
     currentlyDisplayedArtworkContentId: string | null = null;
 
     constructor(frameSettings: FrameSettings) {
-
         // Initialize ArtworkCache
         this.artworkCache = new ArtworkCache();
 
@@ -104,6 +99,20 @@ export class FrameApi {
 
     // Function to setup message handling
     setupMessageHandling() {
+        // When the WebSocket disconnects, reject all pending requests so callers get clean errors
+        this.frameWebSocketConnection.on('disconnected', () => {
+            if(this.pendingRequests.size > 0) {
+                console.log(
+                    `[FrameApi] WebSocket disconnected — rejecting ${this.pendingRequests.size} pending request(s)`,
+                );
+                for(const [requestId, pending] of this.pendingRequests) {
+                    clearTimeout(pending.timeout);
+                    pending.reject(new Error('WebSocket disconnected while request was pending'));
+                    this.pendingRequests.delete(requestId);
+                }
+            }
+        });
+
         this.frameWebSocketConnection.on('message', (message: FrameWebSocketMessage) => {
             // If the message is a service message
             if(message.event === 'd2d_service_message') {
@@ -162,6 +171,57 @@ export class FrameApi {
         });
     }
 
+    // Function to send an art request with a custom timeout
+    async sendArtModeRequestWithTimeout(
+        request: Record<string, unknown>,
+        expectedEvent: string = 'art_app_request',
+        timeoutMs: number = 30000,
+    ): Promise<unknown> {
+        // If a request ID is provided, use it, otherwise generate a new one
+        const requestId = (request.request_id as string) || crypto.randomUUID();
+
+        console.log(
+            `[FrameApi] Sending request: ${request.request} (timeout: ${timeoutMs / 1000}s, id: ${requestId.slice(
+                0,
+                8,
+            )})`,
+        );
+
+        // Construct the command
+        const command = {
+            method: 'ms.channel.emit',
+            params: {
+                event: 'art_app_request',
+                to: 'host',
+                data: JSON.stringify({
+                    ...request,
+                    id: requestId,
+                }),
+            },
+        };
+
+        // Return a promise that resolves when the expected event is received
+        return new Promise((resolve, reject) => {
+            // Set a timeout for the request
+            const timeout = setTimeout(() => {
+                console.warn(`[FrameApi] Request timed out: ${request.request} (id: ${requestId.slice(0, 8)})`);
+                this.pendingRequests.delete(requestId);
+                reject(new Error('TV request timed out'));
+            }, timeoutMs);
+
+            // Store the request in the pending requests map
+            this.pendingRequests.set(requestId, {
+                resolve,
+                reject,
+                timeout,
+                expectedEvent,
+            });
+
+            // Send the command
+            this.frameWebSocketConnection.sendCommand(command);
+        });
+    }
+
     // Function to send an art request
     async sendArtModeRequest(
         request: Record<string, unknown>,
@@ -169,6 +229,8 @@ export class FrameApi {
     ): Promise<unknown> {
         // If a request ID is provided, use it, otherwise generate a new one
         const requestId = (request.request_id as string) || crypto.randomUUID();
+
+        console.log(`[FrameApi] Sending request: ${request.request} (id: ${requestId.slice(0, 8)})`);
 
         // Construct the command
         const command = {
@@ -188,6 +250,7 @@ export class FrameApi {
             // Set a timeout for the request
             const timeout = setTimeout(() => {
                 // After 30 seconds, reject the request
+                console.warn(`[FrameApi] Request timed out: ${request.request} (id: ${requestId.slice(0, 8)})`);
                 this.pendingRequests.delete(requestId);
                 reject(new Error('TV request timed out'));
             }, 30000);
@@ -246,14 +309,36 @@ export class FrameApi {
     }
 
     // Function to check if art mode is enabled
+    // Retries up to 3 times with a 3-second timeout per attempt
     async isArtModeEnabled(): Promise<boolean> {
-        const response = (await this.sendArtModeRequest({
-            request: 'get_artmode_status',
-        })) as { value: string };
+        const maxAttempts = 3;
+        const timeoutMs = 3000;
 
-        const isArtMode = response.value === 'on';
-        console.log('[FrameTV] Mode check:', isArtMode ? 'Art Mode' : 'TV Mode');
-        return isArtMode;
+        for(let attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+                const response = (await this.sendArtModeRequestWithTimeout(
+                    { request: 'get_artmode_status' },
+                    'art_app_request',
+                    timeoutMs,
+                )) as { value: string };
+
+                const isArtMode = response.value === 'on';
+                console.log('[FrameTV] Mode check:', isArtMode ? 'Art Mode' : 'TV Mode');
+                return isArtMode;
+            }
+            catch(error) {
+                console.warn(
+                    `[FrameTV] Art mode check attempt ${attempt}/${maxAttempts} failed:`,
+                    error instanceof Error ? error.message : error,
+                );
+                if(attempt === maxAttempts) {
+                    throw error;
+                }
+            }
+        }
+
+        // Should never reach here, but TypeScript needs it
+        throw new Error('Art mode check failed after all attempts');
     }
 
     // Function to set art mode status
@@ -474,7 +559,8 @@ export class FrameApi {
 
                 // When an error occurs
                 socket.on('error', function (error) {
-                    console.error('[Thumbnail] Socket error:', error);
+                    const code = (error as NodeJS.ErrnoException).code;
+                    console.warn(`[Thumbnail] Socket error (${code || 'unknown'}), will retry if possible`);
                     reject(error);
                 });
             }
@@ -609,7 +695,7 @@ export class FrameApi {
     }
 
     // Function to upload artwork
-    async uploadArtwork(fileData: ArrayBuffer, options: UploadOptions = {}): Promise<string> {
+    async uploadArtwork(fileData: ArrayBuffer, options: UploadOptions = {}, retryAfterCleanup = true): Promise<string> {
         const fileSizeKB = Math.round(fileData.byteLength / 1024);
         console.log(`[Upload] Starting (${fileSizeKB}KB)`);
 
@@ -623,7 +709,7 @@ export class FrameApi {
             {
                 id: uuid, // Same UUID
                 request: 'send_image',
-                file_type: 'jpg',
+                file_type: fileType,
                 request_id: uuid,
                 conn_info: {
                     d2d_mode: 'socket',
@@ -643,9 +729,27 @@ export class FrameApi {
             conn_info: string;
         };
 
+        console.log('[Upload] TV send_image response:', JSON.stringify(response));
+
+        // Check for error response from TV
+        if(response.event === 'error') {
+            // Error code -11 means TV storage is full — delete oldest uploads and retry
+            if(String(response.error_code) === '-11' && retryAfterCleanup) {
+                console.log('[Upload] TV storage full (error_code=-11), cleaning up oldest artwork...');
+                await this.cleanupOldestArtwork(100);
+                return this.uploadArtwork(fileData, options, false);
+            }
+            throw new Error(`TV rejected upload: error_code=${response.error_code}`);
+        }
+
+        // Validate connection info exists
+        if(!response.conn_info) {
+            console.error('[Upload] TV response missing conn_info:', JSON.stringify(response));
+            throw new Error('TV did not return connection info for upload — TV may need to be in Art Mode');
+        }
+
         // Parse the connection details
         const connectionInfo = JSON.parse(response.conn_info);
-        const contentInfo = JSON.parse(connectionInfo.contentInfo);
 
         // Create socket based on secured flag
         const useSSL = Boolean(connectionInfo.secured);
@@ -761,6 +865,29 @@ export class FrameApi {
         });
     }
 
+    // Function to delete the oldest uploaded artwork to free TV storage
+    async cleanupOldestArtwork(count: number): Promise<void> {
+        const allArtwork = await this.getAvailableArtwork();
+
+        // Only delete user uploads (MY_F*), not Samsung store art (SAM-S*)
+        const userUploads = allArtwork.filter((art) => art.content_id.startsWith('MY_F'));
+
+        // Sort by content_id ascending (lower numbers = older uploads) and take the oldest
+        userUploads.sort((a, b) => a.content_id.localeCompare(b.content_id));
+        const toDelete = userUploads.slice(0, count).map((art) => art.content_id);
+
+        if(toDelete.length === 0) {
+            console.log('[Upload] No user uploads to clean up');
+            return;
+        }
+
+        console.log(
+            `[Upload] Deleting ${toDelete.length} oldest artworks (${toDelete[0]} - ${toDelete[toDelete.length - 1]})`,
+        );
+        await this.deleteArtworks(toDelete);
+        console.log(`[Upload] Cleanup complete, deleted ${toDelete.length} artworks`);
+    }
+
     // Function to delete artworks
     async deleteArtworks(contentIds: string[]): Promise<void> {
         // Convert content IDs to content_id objects
@@ -835,13 +962,18 @@ export class FrameApi {
         }
         catch(error) {
             // If it's a network error and we haven't retried yet, wait and retry once
-            if(error instanceof Error && error.message.includes('network socket disconnected') && retryCount === 0) {
-                console.log('[Thumbnail] Network error, retrying after 1 second...');
+            const isRetryable =
+                error instanceof Error &&
+                (error.message.includes('network socket disconnected') ||
+                    (error as NodeJS.ErrnoException).code === 'ECONNRESET');
+
+            if(isRetryable && retryCount === 0) {
+                console.log('[Thumbnail] Connection lost, retrying in 1s...');
                 await new Promise((resolve) => setTimeout(resolve, 1000));
                 return this.getArtworkThumbnailInternal(contentId, retryCount + 1);
             }
 
-            console.error('[Thumbnail] Failed to get thumbnail:', error);
+            console.error('[Thumbnail] Failed to get thumbnail:', error instanceof Error ? error.message : error);
             throw error;
         }
     }

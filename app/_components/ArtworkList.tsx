@@ -1,28 +1,28 @@
-'use client'; // This component uses client-only features
+'use client'; // Uses client-only features
 
-// Dependencies - React and Next.js
+// Dependencies - Frameworks
 import React from 'react';
-import Image from 'next/image';
 
-// Dependencies - Main Components
-import { Button } from '@structure/source/components/buttons/Button';
-import { Popover } from '@structure/source/components/popovers/Popover';
+// Dependencies - Third-party
+import { broadcastQueryClient } from '@tanstack/query-broadcast-client-experimental';
 
-// Dependencies - Types
-import { CachedArtwork } from '@project/app/_types/CacheTypes';
-
-// Dependencies - API
-import { getClientApi } from '@project/app/_api/ClientApi';
+// Dependencies - Hooks
 // eslint-disable-next-line structure/network-service-rule
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { broadcastQueryClient } from '@tanstack/query-broadcast-client-experimental';
+
+// Dependencies - Components
+import { getClientApi } from '@project/app/_api/ClientApi';
+import { CachedArtwork } from '@project/app/_types/CacheTypes';
+import { Button } from '@structure/source/components/buttons/Button';
+import { Image } from '@structure/source/components/images/Image';
+import { Popover } from '@structure/source/components/popovers/Popover';
 
 // Dependencies - Assets
 import { TrashSimpleIcon } from '@phosphor-icons/react/ssr';
 
 // Dependencies - Utilities
-import { dateTimeFull } from '@structure/source/utilities/time/Time';
 import { mergeClassNames } from '@structure/source/utilities/style/ClassName';
+import { dateTimeFull } from '@structure/source/utilities/time/Time';
 
 // New Display Button Component
 const DisplayButton = React.memo(function ({ contentId }: { contentId: string }) {

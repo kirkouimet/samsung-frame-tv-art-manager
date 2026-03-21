@@ -1,7 +1,7 @@
-// Dependencies - Next.js
+// Dependencies - Frameworks
 import { NextRequest } from 'next/server';
 
-// Dependencies - API
+// Dependencies - Components
 import { getFrameApiSingleton } from '@project/app/_api/FrameApi';
 import { thumbnailCache } from '@project/app/_api/ThumbnailCache';
 

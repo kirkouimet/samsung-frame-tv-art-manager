@@ -1,7 +1,7 @@
-// Dependencies - Next.js
+// Dependencies - Frameworks
 import { NextResponse } from 'next/server';
 
-// Dependencies - API
+// Dependencies - Components
 import { getFrameApiSingleton } from '@project/app/_api/FrameApi';
 
 // GET - Return current artwork from memory or fetch from Frame TV
@@ -37,8 +37,7 @@ export async function GET() {
         }
 
         return NextResponse.json(null, { headers });
-    }
-    catch {
+    } catch {
         // Return null gracefully instead of erroring
         return NextResponse.json(null, { headers });
     }

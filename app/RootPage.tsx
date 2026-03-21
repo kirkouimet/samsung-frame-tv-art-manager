@@ -1,20 +1,18 @@
-'use client'; // This component uses client-only features
+'use client'; // Uses client-only features
 
-// Dependencies - React and Next.js
+// Dependencies - Frameworks
 import React from 'react';
 
-// Dependencies - Main Components
-import { FrameConnectionStatusDisplay } from '@project/app/_components/FrameConnectionStatusDisplay';
-import { UploadArtworkDialog } from '@project/app/_components/UploadArtworkDialog';
-import { ArtworkList } from '@project/app/_components/ArtworkList';
-
-// Dependencies - Types
-import { FrameMetadata } from '@project/app/_types/FrameTypes';
-
-// Dependencies - API
-import { getClientApi } from '@project/app/_api/ClientApi';
+// Dependencies - Hooks
 // eslint-disable-next-line structure/network-service-rule
 import { useQuery } from '@tanstack/react-query';
+
+// Dependencies - Components
+import { getClientApi } from '@project/app/_api/ClientApi';
+import { ArtworkList } from '@project/app/_components/ArtworkList';
+import { FrameConnectionStatusDisplay } from '@project/app/_components/FrameConnectionStatusDisplay';
+import { UploadArtworkDialog } from '@project/app/_components/UploadArtworkDialog';
+import { FrameMetadata } from '@project/app/_types/FrameTypes';
 
 // Component - RootPage
 export function RootPage() {
@@ -42,8 +40,8 @@ export function RootPage() {
                     {/* Navigation */}
                     <div className="border--0 sticky top-0 z-10 border-b py-3 backdrop-blur-3xl">
                         <div className="flex items-center justify-between">
-                            <div className="mr-4 ml-4 font-semibold">Samsung Frame TV Art Manager by Kirk Ouimet</div>
-                            <div className="mr-3 flex justify-end space-x-2">
+                            <div className="ms-4 me-4 font-semibold">Samsung Frame TV Art Manager by Kirk Ouimet</div>
+                            <div className="me-3 flex justify-end space-x-2">
                                 <UploadArtworkDialog />
                                 <FrameConnectionStatusDisplay />
                             </div>

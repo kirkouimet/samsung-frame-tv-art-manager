@@ -1,6 +1,6 @@
-// Dependencies - Types
-import { FrameMetadata, ArtModeSettings, MatteOption } from '@project/app/_types/FrameTypes';
+// Dependencies - Components
 import { CachedArtwork } from '@project/app/_types/CacheTypes';
+import { FrameMetadata, ArtModeSettings, MatteOption } from '@project/app/_types/FrameTypes';
 
 // Class - ClientApi
 // This class makes internal API calls to the Next.js backend

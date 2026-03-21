@@ -1,4 +1,4 @@
-// Dependencies - API
+// Dependencies - Components
 import { getFrameApiSingleton } from '@project/app/_api/FrameApi';
 
 // GET /api/frame/status
@@ -19,8 +19,7 @@ export async function GET() {
         if(isArtMode) {
             try {
                 currentArtwork = await frameApi.getCurrentArtwork();
-            }
-            catch {
+            } catch {
                 // Ignore errors getting current artwork
             }
         }

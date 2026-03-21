@@ -1,9 +1,7 @@
-// Dependencies - React and Next.js
+// Dependencies - Frameworks
 import React from 'react';
 
-// Dependencies - Main Components
-
-// Dependencies - Animation
+// Dependencies - Animations
 import { LineLoadingAnimation } from '@structure/source/components/animations/LineLoadingAnimation';
 
 // Component - MainLayout

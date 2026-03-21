@@ -1,3 +1,4 @@
+// Dependencies - Components
 // Dependencies
 import { FrameMetadata } from '@project/app/_types/FrameTypes';
 

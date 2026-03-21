@@ -1,10 +1,12 @@
 // Dependencies - Node
-import WebSocket from 'ws';
 import { EventEmitter } from 'events';
 
-// Dependencies - Types
-import { FrameSettings, FrameConnectionState } from '@project/app/_types/Types';
+// Dependencies - Third-party
+import WebSocket from 'ws';
+
+// Dependencies - Components
 import { FrameMetadata } from '@project/app/_types/FrameTypes';
+import { FrameSettings, FrameConnectionState } from '@project/app/_types/Types';
 
 // Class - FrameWebSocketConnection
 // This class communicates directly with the Samsung Frame TV over the local network
@@ -51,8 +53,7 @@ export class FrameWebSocketConnection extends EventEmitter {
 
             clearTimeout(timeoutId);
             return response.ok;
-        }
-        catch {
+        } catch {
             return false;
         }
     }
@@ -183,26 +184,59 @@ export class FrameWebSocketConnection extends EventEmitter {
         return this.webSocket?.readyState === WebSocket.OPEN;
     }
 
+    // Function to wait for the WebSocket to reconnect
+    waitForConnection(timeoutMs: number = 15000): Promise<void> {
+        return new Promise((resolve, reject) => {
+            // If already connected, resolve immediately
+            if(this.webSocket?.readyState === WebSocket.OPEN) {
+                resolve();
+                return;
+            }
+
+            console.log(`[WebSocket] Waiting up to ${timeoutMs / 1000}s for reconnection...`);
+
+            const timeout = setTimeout(() => {
+                this.removeListener('connected', onConnected);
+                console.error('[WebSocket] Timed out waiting for reconnection');
+                reject(new Error('WebSocket reconnection timed out'));
+            }, timeoutMs);
+
+            function onConnected() {
+                clearTimeout(timeout);
+                console.log('[WebSocket] Reconnected while waiting — resuming command');
+                resolve();
+            }
+
+            this.once('connected', onConnected);
+
+            // Kick off a reconnect attempt if one isn't already scheduled
+            if(!this.reconnectTimeout) {
+                console.log('[WebSocket] No reconnect scheduled — triggering immediate reconnect');
+                this.connect().catch(function noop() {
+                    // connect() failure is fine — scheduleReconnect will handle it
+                });
+            }
+        });
+    }
+
     // Function to send a command to the Frame
     async sendCommand(command: unknown): Promise<void> {
-        // If the WebSocket is not connected
+        // If the WebSocket is not connected, wait for reconnection
         if(!this.webSocket || this.webSocket.readyState !== WebSocket.OPEN) {
-            // Wait 2 seconds
-            await new Promise((resolve) => setTimeout(resolve, 2000));
-        }
-
-        // If the WebSocket is still not connected
-        if(!this.webSocket || this.webSocket.readyState !== WebSocket.OPEN) {
-            throw new Error('WebSocket is not connected');
+            console.log('[WebSocket] Socket not open — waiting for reconnection before sending command');
+            await this.waitForConnection();
         }
 
         // Send the command as a JSON string
         const commandString = JSON.stringify(command);
-        this.webSocket.send(commandString);
+        this.webSocket!.send(commandString);
     }
 
     // Function to handle the WebSocket connection opening
     handleOpen() {
+        const retryCount = this.frameConnectionState.retryAttempt;
+        console.log(`[WebSocket] Connected to Frame TV${retryCount > 0 ? ` (after ${retryCount} retries)` : ''}`);
+
         // Update the connection state
         this.frameConnectionState = {
             ...this.frameConnectionState,
@@ -242,6 +276,8 @@ export class FrameWebSocketConnection extends EventEmitter {
 
     // Function to handle the WebSocket connection closing
     handleClose() {
+        console.log('[WebSocket] Connection closed — scheduling reconnect');
+
         // Update the connection state
         this.frameConnectionState = {
             ...this.frameConnectionState,
@@ -262,9 +298,11 @@ export class FrameWebSocketConnection extends EventEmitter {
     handleError(error: Error & { code?: string }) {
         // Ignore invalid close code errors from Samsung TV (it sends 1005 which is invalid)
         if(error.code === 'WS_ERR_INVALID_CLOSE_CODE') {
-            console.log('Ignoring invalid close code from Samsung TV');
+            console.log('[WebSocket] Ignoring invalid close code from Samsung TV (1005)');
             return;
         }
+
+        console.error(`[WebSocket] Error: ${error.message}${error.code ? ` (code: ${error.code})` : ''}`);
 
         // Update the connection state
         this.frameConnectionState = {
@@ -293,8 +331,15 @@ export class FrameWebSocketConnection extends EventEmitter {
         // Update the retry attempt count
         this.frameConnectionState.retryAttempt += 1;
 
+        console.log(
+            `[WebSocket] Reconnect attempt ${this.frameConnectionState.retryAttempt} in ${(
+                backoffInMilliseconds / 1000
+            ).toFixed(1)}s`,
+        );
+
         // Schedule a reconnect
         this.reconnectTimeout = setTimeout(() => {
+            console.log(`[WebSocket] Attempting reconnect #${this.frameConnectionState.retryAttempt}...`);
             this.connect();
         }, backoffInMilliseconds);
     }

@@ -1,11 +1,11 @@
 // Dependencies - Node
+import crypto from 'crypto';
 import fs from 'fs/promises';
 import path from 'path';
-import crypto from 'crypto';
 
-// Dependencies - Types
-import { ArtModeArtwork } from '@project/app/_types/FrameTypes';
+// Dependencies - Components
 import { CachedArtwork, ArtworkCacheData } from '@project/app/_types/CacheTypes';
+import { ArtModeArtwork } from '@project/app/_types/FrameTypes';
 
 // Class - ArtworkCache
 export class ArtworkCache {
@@ -164,8 +164,7 @@ export class ArtworkCache {
             const thumbnailPath = path.join(this.cacheDir, `${artworkId}.jpg`);
             const data = await fs.readFile(thumbnailPath);
             return data;
-        }
-        catch {
+        } catch {
             return null;
         }
     }

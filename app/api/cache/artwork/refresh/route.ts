@@ -1,4 +1,4 @@
-// Dependencies - API
+// Dependencies - Components
 import { getFrameApiSingleton } from '@project/app/_api/FrameApi';
 
 // GET /api/cache/artwork/refresh

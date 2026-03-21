@@ -1,7 +1,7 @@
-// Dependencies - Next.js
+// Dependencies - Frameworks
 import { NextRequest, NextResponse } from 'next/server';
 
-// Dependencies - API
+// Dependencies - Components
 import { getFrameApiSingleton } from '@project/app/_api/FrameApi';
 
 // POST /api/frame/artwork/display

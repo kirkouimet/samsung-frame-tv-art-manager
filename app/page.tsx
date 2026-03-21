@@ -1,5 +1,9 @@
-// Dependencies - Next.js
+// Dependencies - Frameworks
 import { Metadata } from 'next';
+
+// Dependencies - Components
+// Page - Home
+import { RootPage } from '@project/app/RootPage';
 
 // Next.js Metadata
 export async function generateMetadata(): Promise<Metadata> {
@@ -7,7 +11,4 @@ export async function generateMetadata(): Promise<Metadata> {
         title: 'Samsung Frame TV Art Manager',
     };
 }
-
-// Page - Home
-import { RootPage } from '@project/app/RootPage';
 export default RootPage;

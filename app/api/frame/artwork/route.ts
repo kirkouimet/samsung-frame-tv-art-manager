@@ -1,7 +1,7 @@
-// Dependencies - Next.js
+// Dependencies - Frameworks
 import { NextRequest } from 'next/server';
 
-// Dependencies - API
+// Dependencies - Components
 import { getFrameApiSingleton } from '@project/app/_api/FrameApi';
 
 // GET /api/frame/artwork
@@ -26,6 +26,33 @@ export async function GET(request: NextRequest) {
         return new Response(error instanceof Error ? error.message : 'Unknown error', {
             status: 500,
         });
+    }
+}
+
+// DELETE /api/frame/artwork
+export async function DELETE(request: NextRequest) {
+    try {
+        const body = (await request.json()) as { contentIds?: string[] };
+        const { contentIds } = body;
+
+        if(!contentIds || !Array.isArray(contentIds) || contentIds.length === 0) {
+            return Response.json({ success: false, error: 'contentIds array required' }, { status: 400 });
+        }
+
+        const frameApi = getFrameApiSingleton();
+        await frameApi.deleteArtworks(contentIds);
+
+        return Response.json({ success: true, deleted: contentIds.length });
+    }
+    catch(error) {
+        console.error('Error deleting artwork:', error);
+        return Response.json(
+            {
+                success: false,
+                error: error instanceof Error ? error.message : 'Unknown error',
+            },
+            { status: 500 },
+        );
     }
 }
 

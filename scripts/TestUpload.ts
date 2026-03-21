@@ -2,7 +2,7 @@
 import fs from 'fs';
 import path from 'path';
 
-// Dependencies - API
+// Dependencies - Components
 import { getFrameApiSingleton } from '@project/app/_api/FrameApi';
 
 // Function - Main
@@ -18,7 +18,7 @@ async function main() {
     const frameApi = getFrameApiSingleton(frameSettings);
 
     // Add this right after the frameApi is created
-    frameApi.frameWebSocketConnection.on('message', function(message) {
+    frameApi.frameWebSocketConnection.on('message', function (message) {
         console.log('[WebSocket] Received message:', JSON.stringify(message, null, 2));
     });
 

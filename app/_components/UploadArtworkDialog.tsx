@@ -1,17 +1,17 @@
-'use client';
+'use client'; // Uses client-only features
 
-// Dependencies - React and Next.js
+// Dependencies - Frameworks
 import React from 'react';
-import Image from 'next/image';
 
-// Dependencies - Main Components
-import { Button } from '@structure/source/components/buttons/Button';
-import { Dialog } from '@structure/source/components/dialogs/Dialog';
-
-// Dependencies - API
-import { getClientApi } from '@project/app/_api/ClientApi';
+// Dependencies - Hooks
 // eslint-disable-next-line structure/network-service-rule
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+
+// Dependencies - Components
+import { getClientApi } from '@project/app/_api/ClientApi';
+import { Button } from '@structure/source/components/buttons/Button';
+import { Dialog } from '@structure/source/components/dialogs/Dialog';
+import { Image } from '@structure/source/components/images/Image';
 
 // Dependencies - Assets
 import { ImageIcon } from '@phosphor-icons/react/ssr';
@@ -159,7 +159,7 @@ export function UploadArtworkDialog() {
                             isDragging
                                 ? 'border-blue-500 bg-blue-50'
                                 : 'border-gray-300 hover:border-blue-500 hover:bg-gray-50'
-                        } `}
+                        }`}
                         onClick={() => fileInputReference.current?.click()}
                         onDragEnter={handleDragEnter}
                         onDragLeave={handleDragLeave}
@@ -169,11 +169,16 @@ export function UploadArtworkDialog() {
                         {/* Preview Image */}
                         {previewUrl ? (
                             <div className="relative aspect-video w-full max-w-[300px]">
-                                <Image src={previewUrl} alt="Upload preview" fill className="rounded object-contain" />
+                                <Image
+                                    src={previewUrl}
+                                    alt="Upload preview"
+                                    fill
+                                    className="rounded-sm object-contain"
+                                />
                             </div>
                         ) : (
                             <div className="flex flex-col items-center gap-2 p-4 text-center">
-                                <ImageIcon className="h-8 w-8 text-gray-400" />
+                                <ImageIcon className="size-8 text-gray-400" />
                                 <p className="text-sm font-medium">Drag and drop an image, or click to browse</p>
                                 <p className="text-xs text-gray-500">JPG or PNG, up to 20MB</p>
                             </div>

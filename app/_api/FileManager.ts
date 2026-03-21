@@ -1,9 +1,14 @@
+// Dependencies - Node
+import crypto from 'crypto';
 import fs from 'fs/promises';
 import path from 'path';
-import crypto from 'crypto';
+
+// Dependencies - Third-party
 import sharp from 'sharp';
-import { Artwork } from '@project/app/_types/Types';
+
+// Dependencies - Components
 import { FrameApi } from '@project/app/_api/FrameApi';
+import { Artwork } from '@project/app/_types/Types';
 
 export interface ImageInfo {
     width: number;
@@ -89,7 +94,7 @@ export class FileManager {
         }
         catch(error) {
             console.error(`Error processing image ${filePath}:`, error);
-            throw new Error(`Invalid image file: ${filePath}`);
+            throw new Error(`Invalid image file: ${filePath}`, { cause: error });
         }
     }
 
@@ -108,7 +113,7 @@ export class FileManager {
         }
         catch(error) {
             console.error(`Error generating thumbnail for ${filePath}:`, error);
-            throw new Error(`Failed to generate thumbnail: ${filePath}`);
+            throw new Error(`Failed to generate thumbnail: ${filePath}`, { cause: error });
         }
     }
 

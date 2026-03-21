@@ -2,10 +2,10 @@
 import fs from 'fs/promises';
 import path from 'path';
 
-// Dependencies - Next.js
+// Dependencies - Frameworks
 import { NextRequest, NextResponse } from 'next/server';
 
-// Dependencies - API
+// Dependencies - Components
 import { getFrameApiSingleton } from '@project/app/_api/FrameApi';
 
 const CURRENT_ARTWORK_CACHE = path.join(process.cwd(), '.cache', 'current-artwork.json');

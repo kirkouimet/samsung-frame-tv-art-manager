@@ -1,8 +1,8 @@
-// Dependencies - Project
-import { StructureSettingsInterface } from './libraries/structure/StructureSettings';
-
 // Dependencies - Theme
 import { Theme } from './libraries/structure/source/theme/ThemeTypes';
+
+// Dependencies - Local Components
+import { StructureSettingsInterface } from './libraries/structure/StructureSettings';
 
 // ProjectSettings
 export const ProjectSettings: StructureSettingsInterface = {

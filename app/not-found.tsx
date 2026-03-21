@@ -1,7 +1,7 @@
-// Dependencies - Next.js
+// Dependencies - Frameworks
 import { Metadata } from 'next';
 
-// Dependencies - Main Components
+// Dependencies - Components
 import { MainLayout } from '@project/app/(main-layout)/MainLayout';
 import { NotFoundPage } from '@structure/source/pages/NotFoundPage';
 

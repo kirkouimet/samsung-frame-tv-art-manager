@@ -1,9 +1,12 @@
+// Dependencies - Third-party
 // Dependencies
-import EsLint from '@eslint/js'; // JavaScript
-import TypeScriptEsLint from 'typescript-eslint'; // TypeScript
+import EsLint from '@eslint/js';
+// TypeScript
 import EsLintConfigurationPrettier from 'eslint-config-prettier';
+// JavaScript
+import TypeScriptEsLint from 'typescript-eslint';
 
-// Dependencies - Structure
+// Dependencies - Local Components
 import {
     structureIgnorePatterns,
     structureJavaScriptConfiguration,
